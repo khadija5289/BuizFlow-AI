@@ -16,7 +16,7 @@ from groq import Groq
 # ------------------------------------------------------------------
 # SETTINGS
 # ------------------------------------------------------------------
-MODEL_NAME = "llama-3.1-8b-instant"   # free Groq model (change here if Groq retires it)
+MODEL_NAME = "openai/gpt-oss-20b"     # free Groq model (change here if Groq retires it)
 DB_FILE = "bizflow.db"                # SQLite file created automatically
 
 AVAILABILITY_OPTIONS = ["In stock", "Limited stock", "Out of stock"]
@@ -209,8 +209,15 @@ def ask_groq(system_prompt, user_prompt, json_mode=False):
         }
         if json_mode:
             options["response_format"] = {"type": "json_object"}
-        response = client.chat.completions.create(**options)
-        return response.choices[0].message.content.strip(), None
+        try:
+            response = client.chat.completions.create(**options)
+        except Exception:
+            if not json_mode:
+                raise
+            # Some models do not support JSON mode, so try again without it
+            options.pop("response_format")
+            response = client.chat.completions.create(**options)
+        return (response.choices[0].message.content or "").strip(), None
     except Exception as error:
         return None, f"AI request failed: {error}"
 
