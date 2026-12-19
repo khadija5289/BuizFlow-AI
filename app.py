@@ -776,12 +776,37 @@ elif page == "Insights":
             left, right = st.columns(2)
             with left:
                 st.subheader("Most requested products")
-                product_counts = valid_orders.groupby("product")["quantity"].sum().sort_values(ascending=False)
-                st.bar_chart(product_counts)
+                product_table = (
+                    valid_orders.groupby("product")["quantity"].sum()
+                    .sort_values(ascending=False).reset_index()
+                )
+                product_table.columns = ["Product", "Units ordered"]
+                st.dataframe(
+                    product_table,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Units ordered": st.column_config.ProgressColumn(
+                            "Units ordered", min_value=0,
+                            max_value=int(product_table["Units ordered"].max()), format="%d",
+                        )
+                    },
+                )
             with right:
                 st.subheader("Orders per day")
-                orders_per_day = valid_orders["created_at"].str[:10].value_counts().sort_index()
-                st.bar_chart(orders_per_day)
+                day_table = valid_orders["created_at"].str[:10].value_counts().sort_index().reset_index()
+                day_table.columns = ["Date", "Orders"]
+                st.dataframe(
+                    day_table,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Orders": st.column_config.ProgressColumn(
+                            "Orders", min_value=0,
+                            max_value=int(day_table["Orders"].max()), format="%d",
+                        )
+                    },
+                )
 
         st.subheader("AI summary and suggestions")
         if st.button("Generate AI insights", type="primary"):
